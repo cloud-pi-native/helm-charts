@@ -75,8 +75,10 @@ jobs:
       - name: Checks-out repository
         uses: actions/checkout@v4
 
-      - name: Run helm-docs
-        run: ./ci/scripts/helm-docs.sh
+      - name: Check generated chart documentation
+        run: |
+          ./ci/scripts/helm-docs.sh
+          git diff --exit-code
 
   # Workaround for required status check in protection branches (see. https://github.com/orgs/community/discussions/13690)
   all-jobs-passed:
