@@ -1,6 +1,6 @@
 # dso-ns
 
-![Version: 1.1.6](https://img.shields.io/badge/Version-1.1.6-informational?style=flat-square) ![AppVersion: 1.0.0](https://img.shields.io/badge/AppVersion-1.0.0-informational?style=flat-square)
+![Version: 1.1.7](https://img.shields.io/badge/Version-1.1.7-informational?style=flat-square) ![AppVersion: 1.0.0](https://img.shields.io/badge/AppVersion-1.0.0-informational?style=flat-square)
 
 A Helm chart to create all the necessary resources for deploying applications by the DSO console (namespace, secrets, quota, ...).
 
@@ -15,6 +15,7 @@ A Helm chart to create all the necessary resources for deploying applications by
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | application.destination.namespace | string | `"app1"` | Nom du namespace applicatif cible |
+| application.namespaceLabels | object | `{}` | Labels supplémentaires posés sur le namespace, saisis sur l'environnement dans la console. Les labels de `common` et `app.kubernetes.io/managed-by` restent prioritaires en cas de clé identique. |
 | application.quota.cpu | int | `nil` | Quota CPU pour le namespace |
 | application.quota.gpu | int | `nil` | Quota GPU pour le namespace |
 | application.quota.memory | string | `nil` | Quota mémoire pour le namespace |

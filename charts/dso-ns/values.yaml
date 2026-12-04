@@ -7,6 +7,9 @@ application:
   destination:
     # -- Nom du namespace applicatif cible
     namespace: app1
+  # -- Labels supplémentaires posés sur le namespace, saisis sur l'environnement dans la console.
+  # Les labels de `common` et `app.kubernetes.io/managed-by` restent prioritaires en cas de clé identique.
+  namespaceLabels: {}
   quota:
     # -- (int) Quota CPU pour le namespace
     cpu:

@@ -1,7 +1,9 @@
+{{- /* Labels saisis sur l'environnement dans la console : ceux posés par la console
+(app.kubernetes.io/managed-by et common) restent prioritaires en cas de clé identique. */}}
+{{- $labels := merge (dict "app.kubernetes.io/managed-by" "dso-console") (deepCopy .Values.common) (deepCopy (.Values.application.namespaceLabels | default dict)) }}
 apiVersion: v1
 kind: Namespace
 metadata:
   name: {{ .Values.application.destination.namespace }}
   labels:
-    app.kubernetes.io/managed-by: dso-console
-    {{- .Values.common | toYaml | nindent 4 }}
+    {{- $labels | toYaml | nindent 4 }}
