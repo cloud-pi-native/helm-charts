@@ -16,6 +16,10 @@ on:
         required: false
         type: string
         default: patch
+      PREPARE_CONSOLE_RELEASE:
+        description: Prepare a draft chart PR before a Console RC or stable tag
+        type: boolean
+        default: false
 
   workflow_dispatch:
     inputs:
@@ -43,37 +47,93 @@ on:
           - minor
           - patch
         default: patch
+      PREPARE_CONSOLE_RELEASE:
+        description: Prepare a draft chart PR before a Console RC or stable tag
+        type: boolean
+        default: false
 
 jobs:
   update:
     name: Update a chart version
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: update-chart-${{ inputs.PREPARE_CONSOLE_RELEASE && 'prepare-console-release' || github.run_id }}
+      cancel-in-progress: false
     steps:
       - name: Checks-out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.PREPARE_CONSOLE_RELEASE && 'main' || '' }}
 
-      - name: update chart version
-        id: update-chart
+      - name: Resolve the draft Console chart PR
+        id: prepare
+        if: ${{ inputs.PREPARE_CONSOLE_RELEASE }}
+        shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ inputs.APP_VERSION }}
           CHART_NAME: ${{ inputs.CHART_NAME }}
+          UPGRADE_TYPE: ${{ inputs.UPGRADE_TYPE }}
+        run: |
+          if [[ "$CHART_NAME" != dso-console || "$UPGRADE_TYPE" != patch ]]; then
+            echo 'Console release preparation requires dso-console and a patch increment.' >&2
+            exit 1
+          fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=all&base=main&per_page=100" --jq '.[]' \
+            | bash ci/scripts/prepare-console-chart.sh "$GITHUB_REPOSITORY" "$APP_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Update chart version
+        id: update-chart
+        if: ${{ steps.prepare.outputs.skip != 'true' }}
+        env:
+          APP_VERSION: ${{ inputs.APP_VERSION }}
+          CHART_NAME: ${{ inputs.CHART_NAME }}
+          UPGRADE_TYPE: ${{ inputs.UPGRADE_TYPE }}
+          PREPARE_CONSOLE_RELEASE: ${{ inputs.PREPARE_CONSOLE_RELEASE }}
+          DRAFT_BRANCH: ${{ steps.prepare.outputs.branch }}
         run: |
           npm i -g semver
-          CHART_VERSION=$(yq .version charts/${{ inputs.CHART_NAME }}/Chart.yaml)
-          NEXT_VERSION=$(semver -i ${{ inputs.UPGRADE_TYPE }} $CHART_VERSION)
-          sed -i "s/^appVersion: .*/appVersion: \"${{ inputs.APP_VERSION }}\"/" charts/${{ inputs.CHART_NAME }}/Chart.yaml
-          sed -i "s/^version: .*/version: $NEXT_VERSION/" charts/${{ inputs.CHART_NAME }}/Chart.yaml
-
+          chart="charts/$CHART_NAME/Chart.yaml"
+          CHART_VERSION=$(yq .version "$chart")
+          NEXT_VERSION=$(semver -i "$UPGRADE_TYPE" "$CHART_VERSION")
+          if [[ "$PREPARE_CONSOLE_RELEASE" == true && $(yq .appVersion "$chart") == "$APP_VERSION" ]]; then
+            echo "Helm main already uses $APP_VERSION; refusing to prepare another chart for it." >&2
+            exit 1
+          fi
+          NEXT_VERSION="$NEXT_VERSION" yq -i '.appVersion = strenv(APP_VERSION) | .version = strenv(NEXT_VERSION)' "$chart"
           ./ci/scripts/helm-docs.sh --chart-search-root "charts/$CHART_NAME"
+          echo "BRANCH_PR=${DRAFT_BRANCH:-$CHART_NAME-$NEXT_VERSION}" >> "$GITHUB_OUTPUT"
 
-          echo "BRANCH_PR=${{ inputs.CHART_NAME }}-$NEXT_VERSION" >> $GITHUB_OUTPUT
-
-      - name: Create pull request
+      - name: Create or update pull request
+        id: pull-request
+        if: ${{ steps.prepare.outputs.skip != 'true' }}
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           branch: ${{ steps.update-chart.outputs.BRANCH_PR }}
           base: main
           title: Update ${{ inputs.CHART_NAME }} to ${{ inputs.APP_VERSION }}
           add-paths: |
-            **/**
+            charts/${{ inputs.CHART_NAME }}/
           commit-message: "chore: :arrow_up: upgrade ${{ inputs.CHART_NAME }} to ${{ inputs.APP_VERSION }}"
-          draft: false
+          draft: ${{ inputs.PREPARE_CONSOLE_RELEASE }}
+          team-reviewers: ${{ inputs.PREPARE_CONSOLE_RELEASE && 'cloud-pi-native/socle' || '' }}
+
+      - name: Verify the Socle review request
+        if: ${{ inputs.PREPARE_CONSOLE_RELEASE && steps.prepare.outputs.skip != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pull-request.outputs.pull-request-number }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/requested_reviewers"
+          reviewers=$(gh api "$endpoint")
+          if jq -e '(.users | length == 0) and (.teams | length == 0)' <<< "$reviewers" >/dev/null; then
+            gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --add-reviewer cloud-pi-native/socle
+            reviewers=$(gh api "$endpoint")
+          fi
+          if ! jq -e '(.users | length == 0) and ([.teams[].slug] == ["socle"])' <<< "$reviewers" >/dev/null; then
+            echo 'Expected exactly the cloud-pi-native/socle team as reviewer.' >&2
+            exit 1
+          fi

@@ -80,6 +80,14 @@ jobs:
           ./ci/scripts/helm-docs.sh
           git diff --exit-code
 
+  test-console-chart-preparation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test Console chart preparation
+        run: bash ci/scripts/tests/prepare-console-chart.test.sh
+
   # Workaround for required status check in protection branches (see. https://github.com/orgs/community/discussions/13690)
   all-jobs-passed:
     name: Check jobs status
@@ -89,6 +97,7 @@ jobs:
       - path-filter
       - lint-chart
       - lint-docs
+      - test-console-chart-preparation
     steps:
       - name: Check status of all required jobs
         run: |-
