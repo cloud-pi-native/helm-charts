@@ -2,6 +2,7 @@ name: Lint and Test Charts
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
 
 jobs:
@@ -85,8 +86,48 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Test Console chart preparation
-        run: bash ci/scripts/tests/prepare-console-chart.test.sh
+      - name: Test Console chart preparation and image checks
+        run: |
+          bash ci/scripts/tests/prepare-console-chart.test.sh
+          python3 -B -m unittest discover -s ci/scripts/tests -p test_verify_console_chart_images.py
+
+  console-release-images:
+    name: Check Console release images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact chart PR head
+        if: ${{ startsWith(github.head_ref, 'dso-console-release-') }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify the tagged approval and referenced images
+        if: ${{ startsWith(github.head_ref, 'dso-console-release-') }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BRANCH: ${{ github.head_ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [[ ! "$PR_BRANCH" =~ ^dso-console-release-(v([0-9]+\.[0-9]+\.[0-9]+)(-rc(\.[0-9]+)?)?)$ ]]; then
+            echo 'Unexpected Console release branch.' >&2
+            exit 1
+          fi
+          tag=${BASH_REMATCH[1]}
+          version=${BASH_REMATCH[2]}
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          gh api --method GET "repos/cloud-pi-native/console/contents/CHANGELOGS/$version.md" \
+            -f ref="refs/tags/$tag" --jq '.content' | base64 --decode > "$dir/note.md"
+          yq -o=json --front-matter=extract '.' "$dir/note.md" > "$dir/note.json"
+          yq -o=json '.' charts/dso-console/Chart.yaml > "$dir/chart.json"
+          yq -o=json '.' charts/dso-console/values.yaml > "$dir/values.json"
+          python3 ci/scripts/verify-console-chart-images.py \
+            "$dir/chart.json" "$dir/values.json" "$dir/note.json" "$PR_BRANCH" "$PR_HEAD" "$PR_URL"
 
   # Workaround for required status check in protection branches (see. https://github.com/orgs/community/discussions/13690)
   all-jobs-passed:
@@ -98,6 +139,7 @@ jobs:
       - lint-chart
       - lint-docs
       - test-console-chart-preparation
+      - console-release-images
     steps:
       - name: Check status of all required jobs
         run: |-
