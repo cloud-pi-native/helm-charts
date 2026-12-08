@@ -45,21 +45,21 @@ spec:
             name: {{ $fullName }}-backend
             port:
               number: {{ $svcPortBackend }}
-      - path: /swagger-ui-server-nestjs
+      - path: /swagger-ui
         pathType: Prefix
         backend:
           service:
             name: {{ $fullName }}-backend
             port:
               number: {{ $svcPortBackend }}
-      - path: /swagger-ui-server-nestjs-json
+      - path: /swagger-ui-json
         pathType: Exact
         backend:
           service:
             name: {{ $fullName }}-backend
             port:
               number: {{ $svcPortBackend }}
-      - path: /swagger-ui-server-nestjs-yaml
+      - path: /swagger-ui-yaml
         pathType: Exact
         backend:
           service:
