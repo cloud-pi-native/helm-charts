@@ -91,6 +91,10 @@ spec:
                 cpu: 1000m
                 memory: 512Mi
             volumeMounts:
+            # Writable scratch space (mc config, temporary files): keeps the job
+            # working with readOnlyRootFilesystem enabled.
+            - name: tmp
+              mountPath: /tmp
             - name: orchestrator
               mountPath: /scripts
               readOnly: true
@@ -111,6 +115,9 @@ spec:
               readOnly: true
             {{- end }}
           volumes:
+          - name: tmp
+            emptyDir:
+              sizeLimit: 64Mi
           - name: orchestrator
             configMap:
               name: backup-cronjob-scripts-{{ .Values.global.appName }}

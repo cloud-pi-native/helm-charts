@@ -53,6 +53,7 @@ data:
 
     # Keep the mc config in a writable location: the pod may run with a read-only
     # root filesystem and/or an arbitrary non-root uid that cannot write to $HOME.
+    # /tmp is an emptyDir mounted by the CronJob.
     export MC_CONFIG_DIR="${MC_CONFIG_DIR:-/tmp/.mc}"
 
     # Configure mc alias for the S3 destination.

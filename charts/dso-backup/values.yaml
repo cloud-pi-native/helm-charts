@@ -56,16 +56,20 @@ schedule:
   #   runAsGroup: 1000
   #   seccompProfile:
   #     type: RuntimeDefault
+  # -- Pod securityContext of the backup CronJob (empty by default)
   podSecurityContext: {}
 
   # Container-level securityContext of the backup CronJob (empty by default).
-  # Example of a "restricted" profile:
+  # Example of a "restricted" profile. A read-only root filesystem is supported:
+  # the CronJob always mounts a writable emptyDir on /tmp.
   #
   # containerSecurityContext:
   #   allowPrivilegeEscalation: false
+  #   readOnlyRootFilesystem: true
   #   capabilities:
   #     drop:
   #       - ALL
+  # -- Container securityContext of the backup CronJob (empty by default)
   containerSecurityContext: {}
 
 # Velero backup configuration
