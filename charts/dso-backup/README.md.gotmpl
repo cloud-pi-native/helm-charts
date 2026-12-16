@@ -1,0 +1,26 @@
+{{ template "chart.header" . }}
+{{ template "chart.deprecationWarning" . }}
+
+{{ template "chart.badgesSection" . }}
+
+{{ template "chart.description" . }}
+
+{{ template "chart.homepageLine" . }}
+
+{{ template "chart.maintainersSection" . }}
+
+{{ template "chart.sourcesSection" . }}
+
+{{ template "chart.requirementsSection" . }}
+
+## Upgrading
+
+### To 1.0.6
+
+The Velero `Role` and `RoleBinding` created in `velero.namespace` are renamed: their names are now prefixed with the release namespace (`<namespace>-<serviceAccountName>-velero-role` and `<namespace>-<serviceAccountName>-velero-rolebinding`), so that several releases targeting the same Velero namespace no longer overwrite each other.
+
+On the next sync, the objects are recreated under their new names and the old ones are removed. With Argo CD, the old objects are only removed when pruning is enabled; otherwise delete them manually. When several releases share the same Velero namespace, upgrade all of them.
+
+{{ template "chart.valuesSection" . }}
+
+{{ template "helm-docs.versionFooter" . }}
