@@ -1,6 +1,6 @@
 # cpn-console
 
-![Version: 3.0.7](https://img.shields.io/badge/Version-3.0.7-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v10.0.0-rc.1](https://img.shields.io/badge/AppVersion-v10.0.0--rc.1-informational?style=flat-square)
+![Version: 3.0.8](https://img.shields.io/badge/Version-3.0.8-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v10.0.0-rc.2](https://img.shields.io/badge/AppVersion-v10.0.0--rc.2-informational?style=flat-square)
 
 A Helm chart to deploy Cloud Pi Native Console
 
