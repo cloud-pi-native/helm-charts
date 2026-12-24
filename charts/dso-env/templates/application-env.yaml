@@ -10,6 +10,10 @@ metadata:
     dso/type: infrastructure
   annotations:
     argocd.argoproj.io/sync-wave: "4" # Force la suppression avant le AppProject
+  finalizers:
+    # Suppression en cascade : sans ce finalizer, le Namespace et ses ressources
+    # restent orphelins quand l'environnement ou le projet est supprimé.
+    - resources-finalizer.argocd.argoproj.io
 spec:
   project: {{ .Values.argocd.project }}-env
   sources:
