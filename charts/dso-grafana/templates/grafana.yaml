@@ -11,7 +11,7 @@ metadata:
   name: "{{ $env }}-{{ $project.projectName }}-grafana"
   namespace: {{ $.Values.grafanaNamespace }}
 spec:
-  version: {{ $.Values.grafana.version | quote }}
+  version: {{ index ($.Values.grafana.versionByEnv | default dict) $env | default $.Values.grafana.version | quote }}
   client:
     preferIngress: false
   config:
