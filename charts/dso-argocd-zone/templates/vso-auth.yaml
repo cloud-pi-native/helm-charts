@@ -1,3 +1,5 @@
+
+{{- if createVaultConnection }}
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultConnection
 metadata:
@@ -5,6 +7,7 @@ metadata:
   namespace: {{ .Release.Namespace }}
 spec:
   address: {{ .Values.vault.url }}
+{{- end }}
 ---
 apiVersion: v1
 kind: Secret
@@ -20,7 +23,9 @@ metadata:
   name: vault-auth
   namespace: {{ .Release.Namespace }}
 spec:
+{{- if createVaultConnection }}
   vaultConnectionRef: argocd-vault-connection
+{{- end }}
   method: appRole
   mount: approle
   appRole:
