@@ -4,6 +4,8 @@ dsoZoneRepo: https://gitlab.com/infra/zone.git
 # -- Wether to activate auto-sync on each Application or not
 autosync: true
 
+createVaultConnection: true
+
 vault:
   # -- URL of the Vualt instance storing zone secrets (like kubeconfigs)
   url: test.com
